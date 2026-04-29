@@ -1,0 +1,31 @@
+data:
+  manifest_path: data/libras_micro_manifest.jsonl
+  output_dir: artifacts/libras_micro
+  target_fps: 12.5
+  max_frames: 64
+  context_mode: sentence
+  left_context: 16
+  right_context: 16
+  frame_size: 64
+  train_batch_size: 4
+  eval_batch_size: 4
+  use_rgb: true
+  use_pose: true
+  use_face: true
+  use_hands: true
+  use_kinematics: true
+model:
+  baseline_mode: target_context
+  context_encoder: transformer
+  d_model: 96
+  rgb_hidden_dim: 64
+  landmark_hidden_dim: 48
+  cross_attention: true
+train:
+  device: cpu
+  epochs: 25
+  learning_rate: 0.0003
+  lambda_gloss: 0.5
+  lambda_sense: 1.0
+  lambda_triplet: 0.1
+  monitor_metric: sense_macro_f1

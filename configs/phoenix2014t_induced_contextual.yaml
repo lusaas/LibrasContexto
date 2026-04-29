@@ -1,0 +1,43 @@
+data:
+  manifest_path: data/phoenix2014t_induced_tokens.preprocessed.jsonl
+  output_dir: artifacts/phoenix2014t_induced_contextual
+  target_fps: 12.5
+  max_frames: 96
+  context_mode: sentence
+  left_context: 24
+  right_context: 24
+  frame_size: 64
+  train_batch_size: 24
+  eval_batch_size: 32
+  use_rgb: true
+  use_pose: false
+  use_face: false
+  use_hands: false
+  use_kinematics: false
+  num_workers: 8
+  normalize_rgb: true
+model:
+  baseline_mode: target_context
+  context_encoder: bilstm
+  d_model: 96
+  rgb_hidden_dim: 96
+  landmark_hidden_dim: 32
+  num_heads: 4
+  lstm_layers: 1
+  dropout: 0.1
+  cross_attention: true
+  disable_face_stream: true
+  disable_hands_stream: true
+  disable_pose_stream: true
+train:
+  device: cuda
+  epochs: 8
+  learning_rate: 0.0007
+  weight_decay: 0.001
+  warmup_steps: 20
+  early_stopping_patience: 4
+  lambda_gloss: 0.5
+  lambda_sense: 1.0
+  lambda_triplet: 0.1
+  monitor_metric: sense_macro_f1
+  bootstrap_iterations: 128
