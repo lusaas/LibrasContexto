@@ -1,0 +1,11 @@
+/PHOENIX-2014-T-release-v3/
+/phoenix-backup/
+/.venv/
+/venv/
+/.cache/
+/data/
+/artifacts/
+/logs/
+/nohup.out
+/__pycache__/
+*.tar.gz

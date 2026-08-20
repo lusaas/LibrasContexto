@@ -63,6 +63,19 @@ class DataConfig:
 
 
 @dataclass(slots=True)
+class SegmentationConfig:
+    fps_aug_min: float = 25.0
+    fps_aug_max: float = 50.0
+    fps_aug_enabled: bool = False
+    frame_dropout_prob: float = 0.15
+    frame_dropout_enabled: bool = False
+    body_part_dropout_prob: float = 0.1
+    body_part_dropout_enabled: bool = False
+    no_face: bool = False
+    use_attention_mask: bool = False
+
+
+@dataclass(slots=True)
 class ModelConfig:
     baseline_mode: str = "target_context"
     context_encoder: str = "bilstm"
@@ -128,7 +141,8 @@ class TrainConfig:
 
 @dataclass(slots=True)
 class ExperimentConfig:
-    data: DataConfig
+    data: DataConfig = field(default_factory=DataConfig)
+    segmentation: SegmentationConfig = field(default_factory=SegmentationConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     train: TrainConfig = field(default_factory=TrainConfig)
 
@@ -141,7 +155,8 @@ class ExperimentConfig:
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> "ExperimentConfig":
         return cls(
-            data=_coerce_dataclass(DataConfig, payload["data"]),
+            data=_coerce_dataclass(DataConfig, payload.get("data", {})),
+            segmentation=_coerce_dataclass(SegmentationConfig, payload.get("segmentation", {})),
             model=_coerce_dataclass(ModelConfig, payload.get("model", {})),
             train=_coerce_dataclass(TrainConfig, payload.get("train", {})),
         )

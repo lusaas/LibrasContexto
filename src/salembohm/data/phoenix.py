@@ -137,8 +137,8 @@ def parse_phoenix2014t_alignment_bundle(
 ) -> list[SampleRecord]:
     dataset_root = Path(dataset_root)
     alignments_root = Path(alignments_root)
-    corpus_root = dataset_root / "PHOENIX-2014-T-release-v3" / "PHOENIX-2014-T" / "annotations" / "manual"
-    features_root = dataset_root / "PHOENIX-2014-T-release-v3" / "PHOENIX-2014-T" / "features" / "fullFrame-210x260px"
+    corpus_root = dataset_root / "PHOENIX-2014-T" / "annotations" / "manual"
+    features_root = dataset_root / "PHOENIX-2014-T" / "features" / "fullFrame-210x260px"
     gloss_map = load_gloss_map(alignments_root / "stream-0.gloss-output.map")
     corpus_rows = {
         "train": load_corpus_rows(corpus_root / "PHOENIX-2014-T.train.corpus.csv"),
@@ -185,6 +185,7 @@ def _parse_alignment_file(
     features_root: Path,
     sense_map: dict[str, str],
     keep_special_glosses: bool,
+    token_level: bool = True,
 ) -> list[SampleRecord]:
     grouped_labels: dict[str, list[str]] = defaultdict(list)
     with path.open("r", encoding="utf-8") as handle:
@@ -203,21 +204,66 @@ def _parse_alignment_file(
             continue
         frame_dir = features_root / split_alias(split) / sample_name
         row = corpus_rows[sample_name]
-        token_index = 0
-        for start_frame, end_frame, gloss in collapse_alignment(frame_labels):
-            if not keep_special_glosses and gloss in SPECIAL_GLOSSES:
-                continue
-            sample_id = f"{sample_name}::{token_index:05d}"
-            sense_label = sense_map.get(sample_id, sense_map.get(gloss, gloss))
+
+        collapsed = collapse_alignment(frame_labels)
+        sign_starts = [s for s, _, _ in collapsed]
+        sign_ends = [e for _, e, _ in collapsed]
+
+        if token_level:
+            token_index = 0
+            for start_frame, end_frame, gloss in collapsed:
+                if not keep_special_glosses and gloss in SPECIAL_GLOSSES:
+                    continue
+                sample_id = f"{sample_name}::{token_index:05d}"
+                sense_label = sense_map.get(sample_id, sense_map.get(gloss, gloss))
+                records.append(
+                    SampleRecord(
+                        sample_id=sample_id,
+                        split=split,
+                        sentence_id=sample_name,
+                        target_gloss=gloss,
+                        sense_label=sense_label,
+                        start_frame=start_frame,
+                        end_frame=end_frame,
+                        num_frames=len(frame_labels),
+                        fps=25.0,
+                        signer_id=row.get("speaker") or "UNKNOWN",
+                        context_template=row.get("translation"),
+                        frame_dir_path=str(frame_dir.resolve()),
+                        source_dataset="phoenix2014t",
+                        metadata={
+                            "translation": row.get("translation", ""),
+                            "orth": row.get("orth", ""),
+                            "frame_alignment": str(path.resolve()),
+                            "video_pattern": row.get("video", ""),
+                            "token_index": token_index,
+                            "sign_starts": sign_starts,
+                            "sign_ends": sign_ends,
+                        },
+                        sign_starts=sign_starts,
+                        sign_ends=sign_ends,
+                    )
+                )
+                token_index += 1
+        else:
+            if not keep_special_glosses:
+                filtered_collapsed = [(s, e, g) for s, e, g in collapsed if g not in SPECIAL_GLOSSES]
+                if filtered_collapsed:
+                    sign_starts = [s for s, _, _ in filtered_collapsed]
+                    sign_ends = [e for _, e, _ in filtered_collapsed]
+                else:
+                    sign_starts = [0]
+                    sign_ends = [len(frame_labels) - 1]
+
             records.append(
                 SampleRecord(
-                    sample_id=sample_id,
+                    sample_id=sample_name,
                     split=split,
                     sentence_id=sample_name,
-                    target_gloss=gloss,
-                    sense_label=sense_label,
-                    start_frame=start_frame,
-                    end_frame=end_frame,
+                    target_gloss="",
+                    sense_label="",
+                    start_frame=0,
+                    end_frame=len(frame_labels) - 1,
                     num_frames=len(frame_labels),
                     fps=25.0,
                     signer_id=row.get("speaker") or "UNKNOWN",
@@ -229,11 +275,12 @@ def _parse_alignment_file(
                         "orth": row.get("orth", ""),
                         "frame_alignment": str(path.resolve()),
                         "video_pattern": row.get("video", ""),
-                        "token_index": token_index,
+                        "all_glosses": [g for _, _, g in collapsed],
                     },
+                    sign_starts=sign_starts,
+                    sign_ends=sign_ends,
                 )
             )
-            token_index += 1
     return records
 
 

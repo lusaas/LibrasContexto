@@ -28,6 +28,12 @@ def _to_record(payload: dict[str, Any]) -> SampleRecord:
     missing = REQUIRED_FIELDS - payload.keys()
     if missing:
         raise ValueError(f"Manifest row missing required fields: {sorted(missing)}")
+    sign_starts = payload.get("sign_starts")
+    sign_ends = payload.get("sign_ends")
+    if sign_starts is not None:
+        sign_starts = [int(x) for x in sign_starts]
+    if sign_ends is not None:
+        sign_ends = [int(x) for x in sign_ends]
     return SampleRecord(
         sample_id=str(payload["sample_id"]),
         split=str(payload.get("split", "unassigned")),
@@ -46,6 +52,8 @@ def _to_record(payload: dict[str, Any]) -> SampleRecord:
         landmarks_path=payload.get("landmarks_path"),
         source_dataset=payload.get("source_dataset"),
         metadata=payload.get("metadata", {}),
+        sign_starts=sign_starts,
+        sign_ends=sign_ends,
     )
 
 

@@ -96,8 +96,8 @@ def compute_advanced_kinematics(
         features["rh_face_dist"] = right_hand_to_face
 
     if pose is not None and hands is not None:
-        left_wrist = pose[:, 7:8, :]
-        right_wrist = pose[:, 8:9, :]
+        left_wrist = pose[:, 7:8, :3]
+        right_wrist = pose[:, 8:9, :3]
         lh_center = hands[:, :21, :].mean(axis=1, keepdims=True)
         rh_center = hands[:, 21:, :].mean(axis=1, keepdims=True)
 

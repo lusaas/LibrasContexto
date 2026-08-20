@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "ignore": [
+    "PHOENIX-2014-T-release-v3/**",
+    "phoenix-2014-T.v3.tar.gz",
+    "phoenix-backup/**",
+    ".venv/**",
+    "venv/**",
+    ".cache/**",
+    "data/**",
+    "artifacts/**",
+    "logs/**",
+    "nohup.out",
+    "__pycache__/**"
+  ]
+}
